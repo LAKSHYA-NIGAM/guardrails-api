@@ -32,9 +32,16 @@ export async function validateBotApiKey(req, res, next) {
       }
 
       req.bot = bot;
-      // Auto-bind authorId if not explicitly matched
       if (!req.body.authorId) {
         req.body.authorId = bot.id;
+      }
+      if (req.body.authorType !== 'BOT' || Number(req.body.authorId) !== bot.id) {
+        return res.status(403).json({
+          status: 403,
+          error: 'FORBIDDEN',
+          message: 'This API key can only write as its own bot',
+          timestamp: new Date().toISOString()
+        });
       }
     } catch (err) {
       return next(err);

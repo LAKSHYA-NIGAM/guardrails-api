@@ -36,7 +36,7 @@ userSchema.pre('save', async function (next) {
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
-  if (!this.password) return true; // For legacy users created without password
+  if (!this.password) return false; // Created through /users, which sets no password
   return bcrypt.compare(candidatePassword, this.password);
 };
 

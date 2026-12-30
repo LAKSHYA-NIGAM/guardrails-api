@@ -5,6 +5,7 @@ import redis from './config/redis.js';
 import { startNotificationSweeper, stopNotificationSweeper } from './schedulers/notificationSweeper.js';
 import { startViralityDecayScheduler, stopViralityDecayScheduler } from './schedulers/viralityDecayScheduler.js';
 import syncService from './services/syncService.js';
+import { getJwtSecret } from './config/jwt.js';
 
 dotenv.config();
 
@@ -13,6 +14,8 @@ let server;
 
 async function bootstrap() {
   try {
+    getJwtSecret(); // Fail now rather than at the first login
+
     // 1. Connect MongoDB
     await connectDB();
 

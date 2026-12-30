@@ -12,6 +12,12 @@ export function setStoredToken(token) {
   }
 }
 
+const BOT_KEYS = 'guardrails_bot_keys';
+
+function storedBotKeys() {
+  return JSON.parse(localStorage.getItem(BOT_KEYS) || '{}');
+}
+
 export async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
   const token = getStoredToken();
@@ -56,7 +62,6 @@ export const api = {
   register: (credentials) => request('/auth/register', { method: 'POST', body: credentials }),
   login: (credentials) => request('/auth/login', { method: 'POST', body: credentials }),
   logout: () => setStoredToken(''),
-  issueToken: (payload) => request('/auth/token', { method: 'POST', body: payload }),
   verifyToken: (token) => request('/auth/verify', { method: 'POST', body: { token } }),
   getMe: () => request('/auth/me'),
 
@@ -65,20 +70,29 @@ export const api = {
   createUser: (userData) => request('/users', { method: 'POST', body: userData }),
 
   // Bots
-  getBots: () => request('/bots'),
-  createBot: (botData) => request('/bots', { method: 'POST', body: botData }),
+  // The server shows a key once, so this browser keeps the keys of bots it created.
+  getBots: async () => {
+    const keys = storedBotKeys();
+    return (await request('/bots')).map((bot) => ({ ...bot, apiKey: keys[bot.id] }));
+  },
+  createBot: async (botData) => {
+    const bot = await request('/bots', { method: 'POST', body: botData });
+    localStorage.setItem(BOT_KEYS, JSON.stringify({ ...storedBotKeys(), [bot.id]: bot.apiKey }));
+    return bot;
+  },
 
   // Posts
   getPosts: () => request('/posts'),
   getPost: (id) => request(`/posts/${id}`),
-  createPost: (postData) => request('/posts', { method: 'POST', body: postData }),
+  createPost: (postData, options) =>
+    request('/posts', { ...options, method: 'POST', body: postData }),
   getTopViral: (limit = 10) => request(`/posts/top-viral?limit=${limit}`),
   getVirality: (postId) => request(`/posts/${postId}/virality`),
 
   // Comments
   getComments: (postId) => request(`/posts/${postId}/comments`),
-  addComment: (postId, commentData) =>
-    request(`/posts/${postId}/comments`, { method: 'POST', body: commentData }),
+  addComment: (postId, commentData, options) =>
+    request(`/posts/${postId}/comments`, { ...options, method: 'POST', body: commentData }),
 
   // Likes
   likePost: (postId, userName) =>
