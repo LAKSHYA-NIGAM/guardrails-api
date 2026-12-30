@@ -111,7 +111,7 @@
           "name": "Create Post (With Idempotency)",
           "request": {
             "method": "POST",
-            "header": [
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }, 
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Idempotency-Key", "value": "post-create-sample-uuid-1" }
             ],
@@ -145,7 +145,7 @@
           "name": "Add Human Comment (+50 Virality)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"authorId\": {{userId}},\n  \"authorType\": \"USER\",\n  \"content\": \"Great post! Human discussion.\",\n  \"depthLevel\": 0\n}"
@@ -184,7 +184,7 @@
           "name": "Like Post (Duplicate-Safe)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "body": { "mode": "raw", "raw": "{\n  \"userName\": \"lakshya_dev\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/like", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "like"] }
           }
@@ -193,6 +193,7 @@
           "name": "Unlike Post",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/like/lakshya_dev", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "like", "lakshya_dev"] }
           }
         }
@@ -205,6 +206,7 @@
           "name": "Get Pending Notifications",
           "request": {
             "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": { "raw": "{{baseUrl}}/api/notifications/pending", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "pending"] }
           }
         },
@@ -212,6 +214,7 @@
           "name": "Flush All Pending Notifications",
           "request": {
             "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": { "raw": "{{baseUrl}}/api/notifications/flush", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "flush"] }
           }
         }

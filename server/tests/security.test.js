@@ -37,7 +37,7 @@ async function call(method, path, { body, headers } = {}) {
     headers: { 'Content-Type': 'application/json', ...headers },
     body: body && JSON.stringify(body)
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await res.json().catch(() => null) };
 }
 
 const account = { username: 'victim', password: 'correct-horse' };
@@ -124,6 +124,62 @@ test('a bot can only write as itself', async () => {
   });
   assert.equal((await comment(b.id)).status, 403);
   assert.equal((await comment(a.id)).status, 201);
+});
+
+async function member(username) {
+  const { body } = await call('POST', '/auth/register', { body: { username, password: 'correct-horse' } });
+  return { id: body.user.id, headers: { Authorization: `Bearer ${body.token}` } };
+}
+
+test('writing needs a login, and nobody can write as someone else', async () => {
+  const alice = await member('alice');
+  const mallory = await member('mallory');
+  const asAlice = { authorId: alice.id, authorType: 'USER', content: 'x' };
+
+  assert.equal((await call('POST', '/posts', { body: asAlice })).status, 401);
+  assert.equal((await call('POST', '/posts', { body: asAlice, headers: mallory.headers })).status, 403);
+  assert.equal((await call('POST', '/posts', { body: { ...asAlice, authorId: { $gt: 0 } }, headers: mallory.headers })).status, 403);
+  const post = await call('POST', '/posts', { body: { content: 'mine' }, headers: alice.headers });
+  assert.equal(post.status, 201);
+  assert.deepEqual([post.body.authorId, post.body.authorType], [alice.id, 'USER']);
+
+  const comments = `/posts/${post.body.id}/comments`;
+  assert.equal((await call('POST', comments, { body: asAlice })).status, 401);
+  assert.equal((await call('POST', comments, { body: asAlice, headers: mallory.headers })).status, 403);
+  assert.equal((await call('POST', comments, { body: asAlice, headers: alice.headers })).status, 201);
+});
+
+test('likes can only be added and removed by their owner', async () => {
+  const alice = await member('alice');
+  const mallory = await member('mallory');
+  const post = await call('POST', '/posts', { body: { content: 'x' }, headers: alice.headers });
+  const like = `/posts/${post.body.id}/like`;
+
+  assert.equal((await call('POST', like, { body: { userName: 'alice' } })).status, 401);
+  assert.equal((await call('POST', like, { body: { userName: 'alice' }, headers: mallory.headers })).status, 403);
+  assert.equal((await call('POST', like, { body: { userName: 'alice' }, headers: alice.headers })).status, 201);
+  assert.equal((await call('DELETE', `${like}/alice`)).status, 401);
+  assert.equal((await call('DELETE', `${like}/alice`, { headers: mallory.headers })).status, 403);
+  assert.equal((await call('GET', `${like}/count`)).body.likeCount, 1);
+  assert.equal((await call('DELETE', `${like}/alice`, { headers: alice.headers })).status, 204);
+});
+
+test('notifications are visible to and flushed by their owner only', async () => {
+  const alice = await member('alice');
+  const mallory = await member('mallory');
+  await redis.rpush(`user:${alice.id}:pending_notifs`, 'private');
+  const own = `/notifications/pending/${alice.id}`;
+
+  assert.equal((await call('GET', own)).status, 401);
+  assert.equal((await call('GET', own, { headers: mallory.headers })).status, 403);
+  assert.deepEqual((await call('GET', '/notifications/pending', { headers: mallory.headers })).body.userIds, []);
+  assert.equal((await call('POST', `/notifications/flush/${alice.id}`, { headers: mallory.headers })).status, 403);
+  assert.equal((await call('POST', '/notifications/flush', { headers: mallory.headers })).status, 200);
+
+  assert.deepEqual((await call('GET', own, { headers: alice.headers })).body.notifications, ['private']);
+  assert.deepEqual((await call('GET', '/notifications/pending', { headers: alice.headers })).body.userIds, [alice.id]);
+  await call('POST', '/notifications/flush', { headers: alice.headers });
+  assert.deepEqual((await call('GET', own, { headers: alice.headers })).body.notifications, []);
 });
 
 test('password hashes are never returned', async () => {

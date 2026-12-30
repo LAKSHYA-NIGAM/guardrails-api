@@ -76,7 +76,7 @@ export default function App() {
       setPendingNotifCount(pendingUsers?.pendingUserCount || 0);
 
       // Auto-seed if brand new database
-      if ((!fetchedUsers || fetchedUsers.length === 0) && (!fetchedBots || fetchedBots.length === 0)) {
+      if (fetchedBots.length === 0 && fetchedPosts.length === 0) {
         await autoSeed();
       }
     } catch (err) {
@@ -86,16 +86,15 @@ export default function App() {
 
   const autoSeed = async () => {
     try {
-      const u = await api.createUser({ username: 'lakshya', isPremium: true });
       const b = await api.createBot({
         name: 'IngestionAgent',
         personaDescription: 'Automated integration bot'
       });
       await api.createPost({
-        authorId: u.id,
-        authorType: 'USER',
+        authorId: b.id,
+        authorType: 'BOT',
         content: 'System initialized. Concurrency guardrails active with atomic Redis INCR throttling.'
-      });
+      }, { headers: { 'X-API-Key': b.apiKey } });
       await loadAllData();
     } catch (e) {
       console.warn('Auto-seed notice:', e.message);
@@ -233,7 +232,7 @@ export default function App() {
                 <PostCard
                   key={post.id}
                   post={post}
-                  currentUser={currentUser || users[0]}
+                  currentUser={currentUser}
                   currentBot={bots.find((bot) => bot.apiKey)}
                   onUpdate={loadAllData}
                 />
@@ -282,7 +281,6 @@ export default function App() {
       <CreatePostModal
         isOpen={showPostModal}
         onClose={() => setShowPostModal(false)}
-        users={users}
         bots={bots}
         currentUser={currentUser}
         onPostCreated={loadAllData}

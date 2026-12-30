@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Plus, X, User, Bot, Send } from 'lucide-react';
 import api from '../api';
 
-export default function CreatePostModal({ isOpen, onClose, users = [], bots = [], currentUser, onPostCreated }) {
+export default function CreatePostModal({ isOpen, onClose, bots = [], currentUser, onPostCreated }) {
   const [content, setContent] = useState('');
   const [authorType, setAuthorType] = useState('USER');
-  const [authorId, setAuthorId] = useState(currentUser?.id || users[0]?.id || 1);
+  const [authorId, setAuthorId] = useState(currentUser?.id || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const usableBots = bots.filter((bot) => bot.apiKey);
@@ -22,6 +22,11 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
       return;
     }
 
+    if (authorType === 'USER' && !currentUser) {
+      setError('Sign in to post');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -30,7 +35,7 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
     try {
       await api.createPost(
         {
-          authorId: Number(authorId),
+          authorId: authorType === 'USER' ? currentUser.id : Number(authorId),
           authorType,
           content
         },
@@ -86,7 +91,7 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
                 type="button"
                 onClick={() => {
                   setAuthorType('USER');
-                  if (users.length > 0) setAuthorId(currentUser?.id || users[0].id);
+                  setAuthorId(currentUser?.id || '');
                 }}
                 className={`flex items-center justify-center gap-2 p-2 rounded text-xs font-medium border transition-colors ${
                   authorType === 'USER'
@@ -127,7 +132,7 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
               className="w-full px-3 py-1.5 rounded bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600 font-mono"
             >
               {authorType === 'USER'
-                ? users.map((u) => (
+                ? (currentUser ? [currentUser] : []).map((u) => (
                     <option key={u.id} value={u.id}>
                       User #{u.id} (@{u.username}) {u.isPremium ? 'PRO' : ''}
                     </option>
