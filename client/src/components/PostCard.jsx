@@ -73,11 +73,16 @@ export default function PostCard({ post, currentUser, currentBot, onUpdate }) {
     e.preventDefault();
     if (!commentContent.trim()) return;
 
+    if (authorType === 'BOT' && !currentBot) {
+      setGuardrailAlert({ type: 'error', message: 'Register an agent in this browser first' });
+      return;
+    }
+
     setSubmittingComment(true);
     setGuardrailAlert(null);
 
-    const authorId = authorType === 'USER' ? (currentUser?.id || 1) : (currentBot?.id || 1);
-    const apiKey = authorType === 'BOT' ? (currentBot?.apiKey || 'gr_bot_test_key') : undefined;
+    const authorId = authorType === 'USER' ? (currentUser?.id || 1) : currentBot.id;
+    const apiKey = authorType === 'BOT' ? currentBot.apiKey : undefined;
 
     try {
       const newComment = await api.addComment(

@@ -8,6 +8,7 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
   const [authorId, setAuthorId] = useState(currentUser?.id || users[0]?.id || 1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const usableBots = bots.filter((bot) => bot.apiKey);
 
   if (!isOpen) return null;
 
@@ -15,11 +16,16 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
     e.preventDefault();
     if (!content.trim()) return;
 
+    const activeBot = usableBots.find(b => b.id === Number(authorId));
+    if (authorType === 'BOT' && !activeBot) {
+      setError('Register an agent in this browser first');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
-    const activeBot = bots.find(b => b.id === Number(authorId));
-    const apiKey = authorType === 'BOT' ? (activeBot?.apiKey || 'gr_bot_test_key') : undefined;
+    const apiKey = authorType === 'BOT' ? activeBot.apiKey : undefined;
 
     try {
       await api.createPost(
@@ -96,7 +102,7 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
                 type="button"
                 onClick={() => {
                   setAuthorType('BOT');
-                  if (bots.length > 0) setAuthorId(bots[0].id);
+                  if (usableBots.length > 0) setAuthorId(usableBots[0].id);
                 }}
                 className={`flex items-center justify-center gap-2 p-2 rounded text-xs font-medium border transition-colors ${
                   authorType === 'BOT'
@@ -126,9 +132,9 @@ export default function CreatePostModal({ isOpen, onClose, users = [], bots = []
                       User #{u.id} (@{u.username}) {u.isPremium ? 'PRO' : ''}
                     </option>
                   ))
-                : bots.map((b) => (
+                : usableBots.map((b) => (
                     <option key={b.id} value={b.id}>
-                      Bot #{b.id} ({b.name}) - {b.apiKey ? b.apiKey.slice(0, 14) + '...' : 'No key'}
+                      Bot #{b.id} ({b.name}) - {b.apiKey.slice(0, 14)}...
                     </option>
                   ))}
             </select>

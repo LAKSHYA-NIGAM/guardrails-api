@@ -1,11 +1,10 @@
 import { generateToken, extractToken } from '../middleware/auth.js';
 import User from '../models/User.js';
-import { ValidationException, NotFoundException } from '../middleware/errorHandler.js';
+import { ValidationException } from '../middleware/errorHandler.js';
 import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
-dotenv.config();
+import { getJwtSecret } from '../config/jwt.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || '3e72eb2e8e1294d10b7ecf80f470503f7f0d42ad30c86a42135d089e';
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
 /**
  * Register a new user account
@@ -15,11 +14,11 @@ export async function register(req, res, next) {
   try {
     const { username, password, isPremium } = req.body;
 
-    if (!username || !username.trim()) {
+    if (!isText(username)) {
       throw new ValidationException('Username is required');
     }
 
-    if (!password || password.length < 4) {
+    if (!isText(password) || password.length < 4) {
       throw new ValidationException('Password must be at least 4 characters long');
     }
 
@@ -65,7 +64,7 @@ export async function login(req, res, next) {
   try {
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (!isText(username) || !isText(password)) {
       throw new ValidationException('Username and password are required');
     }
 
@@ -111,40 +110,6 @@ export async function login(req, res, next) {
 }
 
 /**
- * Issue token directly (utility/API token)
- * POST /api/auth/token
- */
-export async function issueToken(req, res, next) {
-  try {
-    const { username, id, isPremium } = req.body;
-
-    let userPayload = { id: id || 1, username: username || 'lakshya', isPremium: Boolean(isPremium) };
-
-    if (username) {
-      const existing = await User.findOne({ username });
-      if (existing) {
-        userPayload = {
-          id: existing.id,
-          username: existing.username,
-          isPremium: existing.isPremium
-        };
-      }
-    }
-
-    const token = generateToken(userPayload);
-
-    return res.status(200).json({
-      token,
-      tokenType: 'Bearer',
-      expiresIn: '7d',
-      user: userPayload
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-/**
  * Get current authenticated user details
  * GET /api/auth/me
  */
@@ -175,7 +140,7 @@ export async function verifyTokenEndpoint(req, res) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     return res.status(200).json({ valid: true, user: decoded });
   } catch (err) {
     return res.status(401).json({ valid: false, message: err.message });

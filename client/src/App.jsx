@@ -234,7 +234,7 @@ export default function App() {
                   key={post.id}
                   post={post}
                   currentUser={currentUser || users[0]}
-                  currentBot={bots[0]}
+                  currentBot={bots.find((bot) => bot.apiKey)}
                   onUpdate={loadAllData}
                 />
               ))

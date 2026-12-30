@@ -18,22 +18,23 @@ export default function ConcurrencyStudio({ posts = [], bots = [], onCompleted }
     try {
       let targetPostId = selectedPostId;
 
-      // Ensure a bot exists with an API key
-      let testBot = bots[0];
-      if (!testBot) {
-        testBot = await api.createBot({
-          name: 'LoadTestAgent',
+      // Each bot may write 20 times a minute, so share the requests out at 10 per bot
+      const testBots = bots.filter((bot) => bot.apiKey).slice(0, Math.ceil(requestCount / 10));
+      while (testBots.length < Math.ceil(requestCount / 10)) {
+        testBots.push(await api.createBot({
+          name: `LoadTestAgent_${testBots.length + 1}`,
           personaDescription: 'Automated integration agent'
-        });
+        }));
       }
+      const asBot = (bot) => ({ headers: { 'X-API-Key': bot.apiKey } });
 
       // If requested, create a clean dedicated post for isolation
       if (createDedicatedPost || !targetPostId) {
         const newPost = await api.createPost({
-          authorId: testBot.id,
+          authorId: testBots[0].id,
           authorType: 'BOT',
           content: `Automated concurrency test target (executed at ${new Date().toLocaleTimeString()})`
-        });
+        }, asBot(testBots[0]));
         targetPostId = newPost.id;
         setSelectedPostId(targetPostId);
       }
@@ -45,6 +46,7 @@ export default function ConcurrencyStudio({ posts = [], bots = [], onCompleted }
 
       for (let i = 1; i <= requestCount; i++) {
         const reqStart = performance.now();
+        const testBot = testBots[i % testBots.length];
         promises.push(
           api
             .addComment(targetPostId, {
@@ -52,11 +54,7 @@ export default function ConcurrencyStudio({ posts = [], bots = [], onCompleted }
               authorType: 'BOT',
               content: `Concurrent automated comment #${i}`,
               depthLevel: 1
-            }, {
-              headers: {
-                'X-API-Key': testBot.apiKey || 'gr_bot_test_key'
-              }
-            })
+            }, asBot(testBot))
             .then(
               () => {
                 const duration = performance.now() - reqStart;
@@ -101,7 +99,7 @@ export default function ConcurrencyStudio({ posts = [], bots = [], onCompleted }
         p95,
         p99,
         rps,
-        botApiKey: testBot.apiKey
+        botApiKey: testBots[0].apiKey
       });
 
       if (onCompleted) onCompleted();

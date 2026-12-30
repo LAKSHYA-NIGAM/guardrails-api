@@ -238,7 +238,7 @@ describe('🛡️ Guardrails MERN Architecture Integration Tests', () => {
     const token = generateToken(payload);
     assert.ok(token);
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'guardrails_super_secret_jwt_key_2026');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     assert.strictEqual(decoded.id, testUser.id);
     assert.strictEqual(decoded.username, testUser.username);
     assert.strictEqual(decoded.isPremium, true);

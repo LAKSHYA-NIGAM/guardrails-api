@@ -1,8 +1,5 @@
 import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
-dotenv.config();
-
-const JWT_SECRET = process.env.JWT_SECRET || 'guardrails_super_secret_jwt_key_2026';
+import { getJwtSecret } from '../config/jwt.js';
 
 /**
  * Generate a JWT token for a user or service
@@ -11,7 +8,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'guardrails_super_secret_jwt_key_20
  * @returns {string}
  */
 export function generateToken(payload, expiresIn = '7d') {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn });
 }
 
 /**
@@ -49,7 +46,7 @@ export function requireAuth(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
     next();
   } catch (err) {
@@ -73,7 +70,7 @@ export function optionalAuth(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
   } catch (err) {
     console.debug('[Auth] Optional token invalid:', err.message);

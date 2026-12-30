@@ -14,7 +14,8 @@ export async function createBot(req, res, next) {
     });
 
     await bot.save();
-    return res.status(201).json(bot);
+    // The only time the key is returned.
+    return res.status(201).json({ ...bot.toJSON(), apiKey: bot.apiKey });
   } catch (err) {
     next(err);
   }

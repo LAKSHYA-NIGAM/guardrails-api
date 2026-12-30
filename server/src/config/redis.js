@@ -25,6 +25,21 @@ if (useUpstashRest) {
     async decr(key) {
       return await upstash.decr(key);
     },
+    async incrby(key, amount) {
+      return await upstash.incrby(key, amount);
+    },
+    async exists(...keys) {
+      return await upstash.exists(...keys);
+    },
+    async llen(key) {
+      return await upstash.llen(key);
+    },
+    async ping() {
+      return await upstash.ping();
+    },
+    pipeline() {
+      return upstash.pipeline();
+    },
     async get(key) {
       const val = await upstash.get(key);
       if (val === null || val === undefined) return null;

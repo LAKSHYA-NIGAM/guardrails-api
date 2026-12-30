@@ -38,7 +38,7 @@ services:
       - MONGODB_URI=mongodb://mongo:27017/guardrails_db
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - JWT_SECRET=guardrails_super_secret_jwt_key_2026
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in a .env file next to this one}
       - BOT_COMMENT_CAP=100
       - COOLDOWN_MINUTES=10
       - NOTIFICATION_COOLDOWN_MINUTES=15

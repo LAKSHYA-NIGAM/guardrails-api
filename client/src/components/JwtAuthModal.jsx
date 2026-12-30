@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Key, X, Check, Copy, Shield, AlertCircle, RefreshCw } from 'lucide-react';
+import { Key, X, Check, Copy, Shield, AlertCircle } from 'lucide-react';
 import api, { getStoredToken, setStoredToken } from '../api';
 
 export default function JwtAuthModal({ isOpen, onClose, onAuthChange }) {
   const [tokenInput, setTokenInput] = useState('');
   const [status, setStatus] = useState(null);
   const [decodedUser, setDecodedUser] = useState(null);
-  const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -53,23 +52,6 @@ export default function JwtAuthModal({ isOpen, onClose, onAuthChange }) {
     setStatus(null);
     setDecodedUser(null);
     if (onAuthChange) onAuthChange('');
-  };
-
-  const handleGenerateSampleToken = async () => {
-    setGenerating(true);
-    try {
-      const res = await api.issueToken({ username: 'lakshya', id: 1, isPremium: true });
-      if (res?.token) {
-        setTokenInput(res.token);
-        setStoredToken(res.token);
-        verify(res.token);
-        if (onAuthChange) onAuthChange(res.token);
-      }
-    } catch (e) {
-      console.error('Failed to issue token', e);
-    } finally {
-      setGenerating(false);
-    }
   };
 
   const handleCopy = () => {
@@ -159,16 +141,6 @@ export default function JwtAuthModal({ isOpen, onClose, onAuthChange }) {
               className="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all shadow-md"
             >
               Apply Token
-            </button>
-
-            <button
-              onClick={handleGenerateSampleToken}
-              disabled={generating}
-              className="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              title="Generate a signed token with JWT_SECRET"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
-              <span>Generate Signed Token</span>
             </button>
 
             {tokenInput && (

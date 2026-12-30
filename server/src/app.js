@@ -9,6 +9,9 @@ dotenv.config();
 
 const app = express();
 
+// Vercel sets X-Forwarded-For itself. Without this, every visitor shares one rate limit.
+if (process.env.VERCEL) app.set('trust proxy', 1);
+
 // Standard Middleware
 app.use(cors());
 app.use(express.json());
