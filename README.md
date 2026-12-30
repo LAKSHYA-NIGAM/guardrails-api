@@ -96,9 +96,11 @@ flowchart TD
 - **Mechanism**: When a bot comments on a human user's post, Redis stores a key with a 10-minute TTL (`EX 600`). Any subsequent attempt by the same bot on that user's content within 10 minutes is blocked with `429 Interaction throttle active`.
 
 ### 5. Virality Scoring & Exponential Time-Decay
-- **Key Pattern**: `post:<postId>:virality`
+- **Key Pattern**: `post:<postId>:virality_score`
 - **Weights**: Human Like = **+20**, Human Comment = **+50**, Bot Interaction = **+1**.
 - **Scheduled Decay**: A background scheduler fires every 5 minutes (`300000ms`), multiplying all active scores by `0.9` (10% decay) to ensure older posts naturally yield top spots to fresh engagement.
+
+> Sections 7 and 8 describe tested modules that no route uses yet.
 
 ### 7. PII Masking & Redaction Engine (`piiGuardrail.js`)
 - **Real-Time Data Sanitization**: Inspects incoming payload streams for high-risk PII including RFC 5322 email patterns, E.164 phone numbers, US SSNs, and payment card numbers.
@@ -209,13 +211,13 @@ guardrails-mern/
 - **Docker**: Docker Desktop (or local MongoDB on `27017` and Redis on `6379`)
 
 ### 2. Environment Configuration
-Verify `server/.env` contains your database and cache URIs:
+Copy `server/.env.example` to `server/.env` and fill it in. The server does not start without `JWT_SECRET`. For Docker Compose, put `JWT_SECRET` in a `.env` file next to `docker-compose.yml`.
 ```env
 PORT=8080
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.gcdwmfp.mongodb.net/guardrails_db
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/guardrails_db
 REDIS_HOST=localhost
 REDIS_PORT=6379
-JWT_SECRET=guardrails_super_secret_jwt_key_2026
+JWT_SECRET=<output of: openssl rand -hex 32>
 ```
 
 ### 3. Start Infrastructure (Docker)
@@ -245,21 +247,22 @@ npm run dev
 
 ### Authentication & Identification Headers
 - **User JWT Authentication**: Header `Authorization: Bearer <jwt_token>`
-- **Bot API Key Authentication**: Header `X-API-Key: gr_bot_<hex>`
+- **Bot API Key Authentication**: Header `X-API-Key: gr_bot_<hex>`. Required for posts and comments by a bot, which can only write as itself
 - **Idempotent Requests**: Header `Idempotency-Key: <unique_client_key>`
 
 ### Key Routes
 
 | Method | Endpoint | Description | Guardrails Applied |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | Register new user with username & password | Password hashing |
+| `POST` | `/api/auth/register` | Register new user with username & password | Rate limited (20/min), Password hashing |
 | `POST` | `/api/auth/login` | Login and receive JWT access token | Rate limited |
-| `POST` | `/api/bots` | Register automated bot, returns `apiKey` | Rate limited |
+| `POST` | `/api/bots` | Register automated bot. The only response that includes its `apiKey` | None |
+| `GET` | `/api/health` | Pings MongoDB and Redis. `503` when MongoDB is down | None |
 | `POST` | `/api/posts` | Create new post | Rate limited (20/min), Idempotency |
 | `GET` | `/api/posts` | Get posts enriched with live Redis stats | High-speed cache read |
 | `POST` | `/api/posts/:id/comments` | Add comment to post | **Bot Cap (100 Max)**, **Depth Guard (< 20)**, **Cooldown (10m)**, **Rate Limiter**, **Idempotency** |
 | `POST` | `/api/posts/:id/like` | Like a post | Duplicate prevention (`409`), Idempotency |
-| `GET` | `/api/posts/top-viral` | Get viral posts sorted by Redis score | Real-time ZSET read |
+| `GET` | `/api/posts/top-viral` | Get viral posts sorted by Redis score | Computed from Redis scores |
 | `POST` | `/api/notifications/flush` | Flush pending batched notifications | Atomically clears Redis Lists |
 
 ---
@@ -298,29 +301,16 @@ npm run dev
 
 ## 🧪 Automated Test Suite & Concurrency Verification
 
-### Running Isolated Unit Tests (Zero-Dependency)
-Execute fast, zero-dependency unit tests covering virality decay calculation, idempotency cache status, and rate limiter fallback:
+Tests start their own temporary MongoDB, so they never touch the database in `.env`. Redis must be running: they clear and use database 9 on `localhost:6379`, or `TEST_REDIS_URL`.
 
 ```bash
 cd server
-npm test
+npm test                  # everything
+npm run test:unit         # no database or Redis needed
+npm run test:integration  # guardrails and security
 ```
 
-### Running Full Integration Suite (Live Redis & MongoDB)
-```bash
-cd server
-npm run test:integration
-```
-
-
-The integration test suite runs directly against MongoDB and Redis to assert all 9 core contracts:
-
-```bash
-cd server
-npm test
-```
-
-### Verified Test Cases:
+### Guardrail integration tests:
 ```text
 ✔ 1. Setup User and Bot (22.8ms)
 ✔ 2. Create Post & Initialize Redis Keys (21.4ms)
@@ -331,8 +321,6 @@ npm test
 ✔ 7. Guardrail: 100 Bot Comment Cap Concurrency Test (4458.2ms)
 ✔ 8. Smart Notification Batching & Flush (5.2ms)
 ✔ 9. JWT Token Issuance & Verification (73.1ms)
-
-ℹ tests 9 | suites 1 | pass 9 | fail 0
 ```
 
 ---
