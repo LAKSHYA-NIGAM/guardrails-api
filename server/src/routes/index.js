@@ -9,6 +9,7 @@ import * as authController from '../controllers/authController.js';
 import { getHealth } from '../controllers/healthController.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import { validateBotApiKey } from '../middleware/apiKeyAuth.js';
+import { requireAuthor, requireOwnName, requireOwnUserId } from '../middleware/ownIdentity.js';
 import { writeRateLimiter } from '../middleware/rateLimiter.js';
 import { requireIdempotency } from '../middleware/idempotency.js';
 
@@ -37,7 +38,7 @@ router.get('/bots', botController.getAllBots);
 router.get('/bots/:id', botController.getBot);
 
 // ==================== Post Routes ====================
-router.post('/posts', validateBotApiKey, writeRateLimiter, requireIdempotency, postController.createPost);
+router.post('/posts', validateBotApiKey, requireAuthor, writeRateLimiter, requireIdempotency, postController.createPost);
 router.get('/posts', postController.getAllPosts);
 // Specific sub-paths before :id param
 router.get('/posts/top-viral', postController.getTopViralPosts);
@@ -48,6 +49,7 @@ router.get('/posts/:postId/virality', postController.getViralityScore);
 router.post(
   '/posts/:postId/comments',
   validateBotApiKey,
+  requireAuthor,
   writeRateLimiter,
   requireIdempotency,
   commentController.addComment
@@ -55,14 +57,14 @@ router.post(
 router.get('/posts/:postId/comments', commentController.getComments);
 
 // ==================== Like Routes ====================
-router.post('/posts/:postId/like', writeRateLimiter, requireIdempotency, likeController.likePost);
-router.delete('/posts/:postId/like/:userName', likeController.unlikePost);
+router.post('/posts/:postId/like', requireOwnName, writeRateLimiter, requireIdempotency, likeController.likePost);
+router.delete('/posts/:postId/like/:userName', requireOwnName, likeController.unlikePost);
 router.get('/posts/:postId/like/count', likeController.getLikeCount);
 
 // ==================== Notification Routes ====================
-router.get('/notifications/pending', notificationController.getAllPendingUsers);
-router.get('/notifications/pending/:userId', notificationController.getPendingNotifications);
-router.post('/notifications/flush', notificationController.flushAllNotifications);
-router.post('/notifications/flush/:userId', notificationController.flushUserNotifications);
+router.get('/notifications/pending', requireAuth, notificationController.getAllPendingUsers);
+router.get('/notifications/pending/:userId', requireOwnUserId, notificationController.getPendingNotifications);
+router.post('/notifications/flush', requireAuth, notificationController.flushAllNotifications);
+router.post('/notifications/flush/:userId', requireOwnUserId, notificationController.flushUserNotifications);
 
 export default router;

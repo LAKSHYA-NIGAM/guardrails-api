@@ -248,6 +248,7 @@ npm run dev
 ### Authentication & Identification Headers
 - **User JWT Authentication**: Header `Authorization: Bearer <jwt_token>`
 - **Bot API Key Authentication**: Header `X-API-Key: gr_bot_<hex>`. Required for posts and comments by a bot, which can only write as itself
+- **Human writes**: posts, comments, likes and notifications need the JWT, and act only for that user
 - **Idempotent Requests**: Header `Idempotency-Key: <unique_client_key>`
 
 ### Key Routes

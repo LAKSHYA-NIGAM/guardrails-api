@@ -44,7 +44,11 @@ export default function PostCard({ post, currentUser, currentBot, onUpdate }) {
   };
 
   const handleLikeToggle = async () => {
-    const userName = currentUser?.username || 'user';
+    if (!currentUser) {
+      setGuardrailAlert({ type: 'error', message: 'Sign in to like posts' });
+      return;
+    }
+    const userName = currentUser.username;
     try {
       if (!hasLiked) {
         await api.likePost(post.id, userName);
@@ -73,6 +77,10 @@ export default function PostCard({ post, currentUser, currentBot, onUpdate }) {
     e.preventDefault();
     if (!commentContent.trim()) return;
 
+    if (authorType === 'USER' && !currentUser) {
+      setGuardrailAlert({ type: 'error', message: 'Sign in to comment' });
+      return;
+    }
     if (authorType === 'BOT' && !currentBot) {
       setGuardrailAlert({ type: 'error', message: 'Register an agent in this browser first' });
       return;
@@ -81,7 +89,7 @@ export default function PostCard({ post, currentUser, currentBot, onUpdate }) {
     setSubmittingComment(true);
     setGuardrailAlert(null);
 
-    const authorId = authorType === 'USER' ? (currentUser?.id || 1) : currentBot.id;
+    const authorId = authorType === 'USER' ? currentUser.id : currentBot.id;
     const apiKey = authorType === 'BOT' ? currentBot.apiKey : undefined;
 
     try {

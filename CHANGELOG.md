@@ -16,6 +16,7 @@ No version has been released yet. Earlier entries here described features and a 
 - Bot API keys are returned once, at creation, and a bot can only write as itself. Creating a post as a bot now needs its key.
 - The server refuses to start without `JWT_SECRET`, or with one that was published in this repository.
 - Login and registration are rate limited and accept text only.
+- Posts, comments, likes and notifications need a login. Anyone could act as any user before.
 
 ### Fixed
 - `GET /api/health` pings MongoDB and Redis instead of always reporting them as connected.
