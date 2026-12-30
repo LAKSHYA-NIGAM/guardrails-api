@@ -23,7 +23,7 @@ const botSchema = new mongoose.Schema(
   }
 );
 
-botSchema.pre('save', async function (next) {
+botSchema.pre('save', async function () {
   if (this.isNew) {
     if (!this.id) {
       this.id = await getNextSequence('bot_id');
@@ -32,7 +32,6 @@ botSchema.pre('save', async function (next) {
       this.apiKey = `gr_bot_${crypto.randomBytes(16).toString('hex')}`;
     }
   }
-  next();
 });
 
 export const Bot = mongoose.model('Bot', botSchema);

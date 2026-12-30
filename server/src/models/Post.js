@@ -22,11 +22,10 @@ const postSchema = new mongoose.Schema(
   }
 );
 
-postSchema.pre('save', async function (next) {
+postSchema.pre('save', async function () {
   if (this.isNew && !this.id) {
     this.id = await getNextSequence('post_id');
   }
-  next();
 });
 
 export const Post = mongoose.model('Post', postSchema);

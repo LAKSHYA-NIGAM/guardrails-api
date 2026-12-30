@@ -24,11 +24,10 @@ const commentSchema = new mongoose.Schema(
   }
 );
 
-commentSchema.pre('save', async function (next) {
+commentSchema.pre('save', async function () {
   if (this.isNew && !this.id) {
     this.id = await getNextSequence('comment_id');
   }
-  next();
 });
 
 export const Comment = mongoose.model('Comment', commentSchema);
