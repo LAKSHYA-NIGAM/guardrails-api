@@ -23,11 +23,10 @@ const likeSchema = new mongoose.Schema(
 
 likeSchema.index({ postId: 1, userName: 1 }, { unique: true });
 
-likeSchema.pre('save', async function (next) {
+likeSchema.pre('save', async function () {
   if (this.isNew && !this.id) {
     this.id = await getNextSequence('like_id');
   }
-  next();
 });
 
 export const Like = mongoose.model('Like', likeSchema);

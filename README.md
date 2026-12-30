@@ -122,9 +122,9 @@ flowchart TD
 ## 🛠️ Tech Stack & Dependencies
 
 ### Backend
-- **Runtime**: Node.js v20+ (ES Modules)
+- **Runtime**: Node.js v20.19+ (ES Modules)
 - **Framework**: Express.js 4.x
-- **Database ODM**: Mongoose 8.x (MongoDB 7 / MongoDB Atlas)
+- **Database ODM**: Mongoose 9.x (MongoDB 7 / MongoDB Atlas)
 - **Redis Client**: `ioredis` (Full connection lifecycle management, reconnect backoff)
 - **Security & Auth**: `jsonwebtoken` (JWT issuance & verification), `bcryptjs` (salted password hashing)
 - **Testing**: Node.js Native Test Runner (`node:test`, `node:assert`)
@@ -207,7 +207,7 @@ guardrails-mern/
 ## 🚀 Step-by-Step Getting Started & User Walkthrough
 
 ### 1. Prerequisites
-- **Node.js**: v20+ installed
+- **Node.js**: v20.19+ installed
 - **Docker**: Docker Desktop (or local MongoDB on `27017` and Redis on `6379`)
 
 ### 2. Environment Configuration
